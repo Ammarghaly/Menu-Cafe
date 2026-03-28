@@ -241,6 +241,8 @@ function renderProducts() {
   });
 
   grid.innerHTML = "";
+  
+  const fragment = document.createDocumentFragment();
 
   filtered.forEach((product) => {
     const card = document.createElement("article");
@@ -263,7 +265,7 @@ function renderProducts() {
         </div>
       </div>
     `;
-    grid.appendChild(card);
+    fragment.appendChild(card);
 
     const img = card.querySelector(".product-image");
     if (img) {
@@ -275,6 +277,8 @@ function renderProducts() {
       });
     }
   });
+  
+  grid.appendChild(fragment);
 
   grid.querySelectorAll("[data-add]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -288,8 +292,13 @@ function renderProducts() {
 function setupSearch() {
   const input = document.getElementById("searchInput");
   if (!input) return;
+  
+  let debounceTimeout;
   input.addEventListener("input", () => {
-    renderProducts();
+    clearTimeout(debounceTimeout);
+    debounceTimeout = setTimeout(() => {
+      renderProducts();
+    }, 300);
   });
 }
 
@@ -573,17 +582,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (confirmSendBtn) {
         confirmSendBtn.addEventListener("click", () => {
+          const nameEl = document.getElementById("customerName");
           const addressEl = document.getElementById("customerAddress");
-          const address = addressEl ? addressEl.value.trim() : "";
+          const notesEl = document.getElementById("customerNotes");
+
+          const name = nameEl?.value.trim() || "";
+          const address = addressEl?.value.trim() || "";
+          const notes = notesEl?.value.trim() || "";
+
+          if (!name) {
+            alert("من فضلك اكتب اسم العميل.");
+            return;
+          }
           if (!address) {
-            alert("من فضلك اكتب عنوان العميل قبل الإرسال.");
+            alert("من فضلك اكتب العنوان.");
             return;
           }
 
-          // إذا لا يوجد طلب محفوظ لأي سبب، ابنِ الطلب مباشرة من السلة
           const order = loadPendingOrder() || buildOrderFromCart();
           if (!order) return;
+
+          order.customerName = name;
           order.address = address;
+          order.notes = notes;
+
           savePendingOrder(order);
           sendOrderViaWhatsApp(order);
           clearCart();
@@ -600,37 +622,4 @@ document.addEventListener("DOMContentLoaded", () => {
     })();
   }
 });
-
-if (confirmSendBtn) {
-  confirmSendBtn.addEventListener("click", () => {
-    const nameEl = document.getElementById("customerName");
-    const addressEl = document.getElementById("customerAddress");
-    const notesEl = document.getElementById("customerNotes");
-
-    const name = nameEl?.value.trim() || "";
-    const address = addressEl?.value.trim() || "";
-    const notes = notesEl?.value.trim() || "";
-
-    if (!name) {
-      alert("من فضلك اكتب اسم العميل.");
-      return;
-    }
-    if (!address) {
-      alert("من فضلك اكتب العنوان.");
-      return;
-    }
-
-    const order = loadPendingOrder() || buildOrderFromCart();
-    if (!order) return;
-
-    order.customerName = name;
-    order.address = address;
-    order.notes = notes;
-
-    savePendingOrder(order);
-    sendOrderViaWhatsApp(order);
-    clearCart();
-    clearPendingOrder();
-    hideInvoice();
-  });
-}
+
